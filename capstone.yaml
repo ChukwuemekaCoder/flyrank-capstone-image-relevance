@@ -1,0 +1,6 @@
+# Seed command and further endpoints are added as they are built.
+run: docker compose up --build
+test: pytest
+base_url: http://localhost:8000
+endpoints:
+  - GET /health
