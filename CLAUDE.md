@@ -20,7 +20,9 @@ Read `docs/DESIGN.md` before changing behavior. If the code needs to differ from
 
 ## Commands
 - Run: `docker compose up --build`
-- Test: `pip install -e ".[dev]"` once, then `pytest`
+- Load demo data: `docker compose exec api python -m app.seed`
+- Measure: `docker compose exec api python -m app.report`
+- Test: `pip install -e ".[dev]"` once, `docker compose up -d db`, then `pytest`
 
 ## After each piece of work
 1. Use the `tester` agent, then the `reviewer` agent.

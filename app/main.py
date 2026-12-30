@@ -1,9 +1,24 @@
 import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 import psycopg
 from fastapi import FastAPI, Response
 
-app = FastAPI(title="Image matching engine")
+from app.config import load_settings
+from app.data import db
+from app.http.routes import router
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    with db.connect(load_settings().database_url) as conn:
+        db.migrate(conn)
+    yield
+
+
+app = FastAPI(title="Image matching engine", lifespan=lifespan)
+app.include_router(router)
 
 
 def database_is_up() -> bool:

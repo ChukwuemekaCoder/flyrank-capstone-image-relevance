@@ -3,7 +3,20 @@
 One pasted proof for each requirement in the brief. An unticked box means not done.
 
 ## AI processing
-- [ ] Vision output is validated against a schema; invalid responses are never trusted
+- [x] Vision output is validated against a schema; invalid responses are never trusted
+  Command: `pytest -v tests/test_tags.py tests/test_tagging.py`
+  ```
+  tests/test_tagging.py::test_an_invalid_answer_is_never_saved_and_is_retried PASSED
+  tests/test_tags.py::test_a_good_answer_is_accepted PASSED
+  tests/test_tags.py::test_a_bad_answer_is_refused[change0] PASSED
+  tests/test_tags.py::test_a_bad_answer_is_refused[change1] PASSED
+  tests/test_tags.py::test_a_bad_answer_is_refused[change2] PASSED
+  tests/test_tags.py::test_a_bad_answer_is_refused[change3] PASSED
+  tests/test_tags.py::test_a_bad_answer_is_refused[change4] PASSED
+  tests/test_tags.py::test_a_bad_answer_is_refused[change5] PASSED
+  tests/test_tags.py::test_a_bad_answer_is_refused[change6] PASSED
+  tests/test_tags.py::test_a_missing_field_is_refused PASSED
+  ```
 - [ ] Low-confidence classifications are flagged instead of accepted
 - [ ] Images are processed by a batch background job with retries
 - [ ] Vision and embedding costs are tracked per call
