@@ -1,100 +1,93 @@
-"""Build or download the image library, using photos from Pexels.
+"""Download candidate photos from Openverse, to be checked by eye before any join the library.
 
-python3 scripts/images.py pick      search Pexels, write data/images.csv and download (needs a key)
-python3 scripts/images.py download  download the photos listed in data/images.csv (no key needed)
+python3 scripts/images.py
+
+Only public-domain photos (CC0 or Public Domain Mark) are requested, and no API key is needed.
+Photos go to data/candidates/ and their sources to data/candidates.csv. Run it again to resume.
 """
 
 import csv
 import json
-import os
 import sys
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-MANIFEST = ROOT / "data" / "images.csv"
-IMAGE_DIR = ROOT / "data" / "images"
-FIELDS = ["file", "search", "photographer", "page_url", "image_url"]
+DATA = Path(__file__).resolve().parent.parent / "data"
+FIELDS = ["file", "search", "title", "creator", "license", "page_url", "image_url"]
+PER_SEARCH = 12
+PAUSE_SECONDS = 1.1  # Openverse allows one anonymous request a second
 
-# Search term -> number of photos. The last one should give images that are hard to classify.
-SEARCHES = {
-    "red fox": 8,
-    "gray wolf": 7,
-    "dog": 7,
-    "brown bear": 7,
-    "deer": 7,
-    "coyote": 4,
-    "lighthouse": 4,
-    "bicycle": 4,
-    "cup of coffee": 4,
-    "animal silhouette fog": 4,
-}
+# The last search should give photos that are hard to classify.
+SEARCHES = [
+    "red fox", "gray wolf", "dog portrait", "brown bear", "deer buck", "coyote animal",
+    "lighthouse", "bicycle", "cup of coffee", "animal silhouette fog",
+]
 
 
-def fetch(url: str, headers: dict[str, str] | None = None) -> bytes:
-    request = urllib.request.Request(url, headers={"User-Agent": "image-library-script/1.0", **(headers or {})})
-    with urllib.request.urlopen(request, timeout=30) as response:
-        return response.read()
+def fetch(url: str) -> bytes:
+    request = urllib.request.Request(url, headers={"User-Agent": "image-library-script/1.0"})
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return response.read()
+    except urllib.error.HTTPError as error:
+        if error.code == 429:
+            wait = error.headers.get("Retry-After", "unknown")
+            sys.exit(f"Openverse asked us to slow down. Run this again in {wait} seconds to resume.")
+        raise
+    finally:
+        time.sleep(PAUSE_SECONDS)
 
 
-def read_key() -> str:
-    """Take the key from the environment, or from the PEXELS_API_KEY line in .env."""
-    key = os.environ.get("PEXELS_API_KEY", "")
-    env_file = ROOT / ".env"
-    if not key and env_file.exists():
-        for line in env_file.read_text().splitlines():
-            name, _, value = line.partition("=")
-            if name.strip() == "PEXELS_API_KEY":
-                key = value.strip().strip("\"'")
-    if not key or key == "your-key-here":
-        sys.exit("Add your free Pexels key to .env as PEXELS_API_KEY=...")
-    return key
-
-
-def pick() -> None:
-    if MANIFEST.exists():
-        sys.exit(f"{MANIFEST} already exists. Use 'download', or delete the file to pick again.")
-    key = read_key()
+def search_photos() -> list[dict[str, str]]:
     rows, seen = [], set()
-    for search, wanted in SEARCHES.items():
-        query = urllib.parse.urlencode({"query": search, "per_page": 40})
-        reply = json.loads(fetch(f"https://api.pexels.com/v1/search?{query}", {"Authorization": key}))
-        new = [photo for photo in reply["photos"] if photo["id"] not in seen][:wanted]
+    for search in SEARCHES:
+        query = urllib.parse.urlencode(
+            {"q": search, "license": "cc0,pdm", "category": "photograph", "page_size": 20}
+        )
+        results = json.loads(fetch(f"https://api.openverse.org/v1/images/?{query}"))["results"]
+        new = [photo for photo in results if photo["id"] not in seen][:PER_SEARCH]
         for photo in new:
             seen.add(photo["id"])
             rows.append({
-                "file": f"img_{len(rows) + 1:03}.jpg",  # neutral name, so nothing can match on it
+                "file": f"candidate_{len(rows) + 1:03}.jpg",
                 "search": search,
-                "photographer": photo["photographer"],
-                "page_url": photo["url"],
-                "image_url": photo["src"]["large"],
+                "title": photo.get("title") or "",
+                "creator": photo.get("creator") or "",
+                "license": photo["license"],
+                "page_url": photo["foreign_landing_url"],
+                "image_url": photo["thumbnail"],
             })
         print(f"{search}: {len(new)}")
-    MANIFEST.parent.mkdir(exist_ok=True)
-    with MANIFEST.open("w", newline="", encoding="utf-8") as file:
-        writer = csv.DictWriter(file, FIELDS)
-        writer.writeheader()
-        writer.writerows(rows)
+    return rows
 
 
-def download() -> None:
-    IMAGE_DIR.mkdir(parents=True, exist_ok=True)
-    with MANIFEST.open(newline="", encoding="utf-8") as file:
+def main() -> None:
+    manifest, folder = DATA / "candidates.csv", DATA / "candidates"
+    folder.mkdir(parents=True, exist_ok=True)
+    if not manifest.exists():
+        rows = search_photos()
+        with manifest.open("w", newline="", encoding="utf-8") as file:
+            writer = csv.DictWriter(file, FIELDS)
+            writer.writeheader()
+            writer.writerows(rows)
+    with manifest.open(newline="", encoding="utf-8") as file:
         rows = list(csv.DictReader(file))
+
+    failed = 0
     for row in rows:
-        target = IMAGE_DIR / row["file"]
-        if not target.exists():
+        target = folder / row["file"]
+        if target.exists():
+            continue
+        try:
             target.write_bytes(fetch(row["image_url"]))
-    print(f"{len(rows)} images are in {IMAGE_DIR}")
+        except OSError as error:  # one dead photo should not stop the rest
+            failed += 1
+            print(f"skipped {row['file']}: {error}")
+    print(f"{len(rows) - failed} of {len(rows)} photos are in {folder}")
 
 
 if __name__ == "__main__":
-    command = sys.argv[1] if len(sys.argv) == 2 else ""
-    if command == "pick":
-        pick()
-        download()
-    elif command == "download":
-        download()
-    else:
-        sys.exit(__doc__)
+    main()

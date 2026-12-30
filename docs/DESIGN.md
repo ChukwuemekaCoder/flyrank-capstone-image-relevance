@@ -26,7 +26,7 @@ GET /posts/{id}/images → rank by cosine similarity → mismatch guard → sugg
 Unknown fields are refused. An invalid response is retried, then marked `failed`. A valid response below `MIN_CONFIDENCE` is stored as `flagged` and cannot be suggested.
 
 ## Image library
-About 50 Pexels photos: red fox, gray wolf, dog, brown bear, deer, coyote (a second fox look-alike), lighthouse, bicycle and coffee, plus a few hard ones that should be flagged. `data/images.csv` records each photographer and source page; `scripts/images.py download` fetches the files. File names are neutral, so nothing can match on them.
+54 public-domain images found through Openverse: red fox, gray wolf, dog, brown bear, deer, coyote (a second fox look-alike), lighthouse, bicycle and coffee, plus a few hard ones that should be flagged. Each was checked by eye. They live in `data/images/` and `data/images.csv` records the creator when supplied by Openverse, license, source page and the subject seen by eye. Missing creator names are marked `Not provided by Openverse`. The subject is for evaluation only; the service never reads it. File names are neutral, so nothing can match on them.
 
 ## Matching and guard rules
 Each post goes through a similar extraction, giving its expected `subject` and `category`. Rank images by cosine similarity, then check each candidate in this order. The first failure is the stated reason.

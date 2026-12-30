@@ -4,6 +4,7 @@ Only measured results go here, each with the command that produced it, so any nu
 
 | Date | Metric | Result | How it was measured |
 |---|---|---|---|
+| 2026-12-29 | Image library | 54 images, 12 subjects | `.venv/bin/python -m pytest -q tests/test_image_library.py tests/test_images_script.py` |
 
 ## To measure
 | Step | Metric |

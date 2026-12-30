@@ -1,6 +1,7 @@
 .env
 .venv/
-data/images/
+data/candidates/
+data/candidates.csv
 __pycache__/
 *.egg-info/
 .pytest_cache/

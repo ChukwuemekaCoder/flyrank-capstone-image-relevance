@@ -22,11 +22,7 @@ curl http://localhost:8000/health
 ```
 
 ## Image library
-Photos provided by [Pexels](https://www.pexels.com), used under the [Pexels License](https://www.pexels.com/license/). Photographers and source pages are listed in `data/images.csv`. To download the files:
-
-```
-python3 scripts/images.py download
-```
+The photos in `data/images/` are in the public domain (CC0 or Public Domain Mark) and were found through [Openverse](https://openverse.org). Creator names are listed when Openverse provided them; otherwise the manifest says `Not provided by Openverse`. Licenses and source pages are also listed in `data/images.csv`, with a subject label used only for evaluation.
 
 ## Test it
 Needs Python 3.12 or newer.
@@ -41,6 +37,7 @@ Top-1 precision: not measured yet. Measured results are recorded in [METRICS.md]
 
 ## Limitations
 - Only the health endpoint exists so far.
+- Only one of the five gray wolf images is a photo of a live wolf. Two show a museum display and two are illustrations.
 
 ## License
 The code is under the [MIT License](LICENSE).

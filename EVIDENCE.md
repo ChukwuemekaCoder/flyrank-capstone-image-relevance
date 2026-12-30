@@ -24,3 +24,8 @@ One pasted proof for each requirement in the brief. An unticked box means not do
 ## Quality and documentation
 - [ ] A labeled evaluation set measures top-1 precision, and the number is in the README
 - [ ] README with architecture diagram; all required files present
+
+## Image library
+- [x] 54 image files match the manifest; all rows have a public-domain license, source URL, and explicit creator metadata.
+  - Command: `.venv/bin/python -m pytest -q tests/test_image_library.py tests/test_images_script.py`
+  - Output: `4 passed`
